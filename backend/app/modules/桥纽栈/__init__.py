@@ -10,7 +10,7 @@ class 桥纽异常(Exception):
 
 
 def 现在() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def 新号(前缀: str) -> str:
@@ -77,6 +77,10 @@ def 演示清台(c) -> dict:
     初始化(c)
     for t in ("拆缆账", "通断试", "挂缆单", "桥盘台", "对端口", "网域袋"):
         c.execute(f"DELETE FROM {t}")
+    既有 = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    for t in ("冻挂拒账", "冻窗台账", "冻通道钉"):
+        if t in 既有:
+            c.execute(f"DELETE FROM {t}")
     ts = 现在()
     c.execute(
         "INSERT INTO 网域袋(域号,名,态,入册时) VALUES(?,?,?,?)",
@@ -139,6 +143,13 @@ def 演示建桥(c, 域号: str = "域甲") -> dict:
 
 
 def 挂缆入桥(c, 桥号: str = "", 口名: str = "") -> dict:
+    回 = _挂缆内核(c, 桥号, 口名)
+    c.commit()
+    return 回
+
+
+def _挂缆内核(c, 桥号: str = "", 口名: str = "") -> dict:
+    """挂缆写入但不提交，供外层事务包裹（冻窗对撞用）。"""
     if not 桥号:
         桥 = c.execute("SELECT * FROM 桥盘台 WHERE 态='开' ORDER BY 建时 DESC LIMIT 1").fetchone()
     else:
@@ -178,7 +189,6 @@ def 挂缆入桥(c, 桥号: str = "", 口名: str = "") -> dict:
         "INSERT INTO 挂缆单(缆号,口名,桥号,域号,态,挂时) VALUES(?,?,?,?,?,?)",
         (缆号, 口名, 桥["桥号"], 域号, "挂", ts),
     )
-    c.commit()
     return {"缆号": 缆号, "口名": 口名, "桥号": 桥["桥号"], "总览": 总览(c)}
 
 
@@ -259,5 +269,15 @@ def 桥纽核(c) -> dict:
     return {
         "核对位": "通过" if not 问题 else "漂移",
         "问题": 问题,
+        "冻窗核": _冻窗核(c),
         "总览": 总览(c),
     }
+
+
+def _冻窗核(c) -> dict:
+    既有 = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    if "冻窗台账" not in 既有:
+        return {"冻窗": [], "问题": []}
+    from app.modules import 维护冻挂写
+
+    return 维护冻挂写.冻窗核(c)

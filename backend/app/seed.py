@@ -1,5 +1,5 @@
 from app.db import 连接
-from app.modules import 桥纽栈
+from app.modules import 桥纽栈, 维护冻挂写
 
 空桩说明 = {
     "对端半截回滚": "空桩待实装",
@@ -10,7 +10,7 @@ from app.modules import 桥纽栈
     "跨域串挂禁": "空桩待实装",
     "对端幂等键": "空桩待实装",
     "桥口容量闸": "空桩待实装",
-    "维护冻挂写": "空桩待实装",
+    "维护冻挂写": "冻窗冻灯/冻令令牌/强挂红闸已装",
     "邻域挂缆禁串": "空桩待实装",
     "挂缆超时作废": "空桩待实装",
     "桥哈希对拍": "空桩待实装",
@@ -30,6 +30,7 @@ def 初始化库() -> None:
     c = 连接()
     try:
         桥纽栈.初始化(c)
+        维护冻挂写.初始化(c)
         for 名, 说明 in 空桩说明.items():
             c.execute(
                 "INSERT OR IGNORE INTO 空桩(名,说明,态) VALUES(?,?,?)",

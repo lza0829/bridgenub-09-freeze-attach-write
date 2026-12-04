@@ -8,6 +8,7 @@ import 网域袋 from "./pages/网域袋.jsx";
 import 通断试 from "./pages/通断试.jsx";
 import 拆缆账 from "./pages/拆缆账.jsx";
 import 桥纽核 from "./pages/桥纽核.jsx";
+import 冻窗 from "./pages/冻窗.jsx";
 
 const 链 = [
   ["/", "联通屏"],
@@ -15,6 +16,7 @@ const 链 = [
   ["/桥盘台", "桥盘台"],
   ["/挂缆单", "挂缆单"],
   ["/网域袋", "网域袋"],
+  ["/冻窗", "冻窗"],
   ["/通断试", "通断试"],
   ["/拆缆账", "拆缆账"],
   ["/桥纽核", "桥纽核"],
@@ -49,6 +51,7 @@ export default function App() {
             <Route path="/桥盘台" element={<桥盘台 />} />
             <Route path="/挂缆单" element={<挂缆单 />} />
             <Route path="/网域袋" element={<网域袋 />} />
+            <Route path="/冻窗" element={<冻窗 />} />
             <Route path="/通断试" element={<通断试 />} />
             <Route path="/拆缆账" element={<拆缆账 />} />
             <Route path="/桥纽核" element={<桥纽核 />} />

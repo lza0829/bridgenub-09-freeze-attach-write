@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.db import 连接
-from app.modules import 桥纽栈
+from app.modules import 桥纽栈, 维护冻挂写
 
 api = APIRouter()
 
@@ -71,6 +71,46 @@ def 列试():
     rows = [行(r) for r in c.execute("SELECT * FROM 通断试 ORDER BY 记时 DESC").fetchall()]
     c.close()
     return rows
+
+
+@api.get("/冻窗台账")
+def 列冻窗():
+    c = 连接()
+    try:
+        维护冻挂写.初始化(c)
+        rows = [行(r) for r in c.execute("SELECT * FROM 冻窗台账 ORDER BY 开冻时 DESC").fetchall()]
+        return rows
+    finally:
+        c.close()
+
+
+@api.get("/冻挂拒账")
+def 列冻拒():
+    c = 连接()
+    try:
+        维护冻挂写.初始化(c)
+        rows = [行(r) for r in c.execute("SELECT * FROM 冻挂拒账 ORDER BY 记时 DESC").fetchall()]
+        return rows
+    finally:
+        c.close()
+
+
+@api.get("/冻窗核")
+def 冻窗核():
+    c = 连接()
+    try:
+        维护冻挂写.初始化(c)
+        return 维护冻挂写.冻窗核(c)
+    finally:
+        c.close()
+
+
+@api.get("/料袋样张")
+def 样张(袋: str, 域号: str):
+    try:
+        return 维护冻挂写.载样张(袋, 域号)
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
 
 
 @api.get("/拆缆账")
@@ -181,6 +221,115 @@ def 一试(body: 试体):
     c = 连接()
     try:
         return 桥纽栈.通断一试(c, body.源口, body.目标口)
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+class 开冻体(BaseModel):
+    域号: str = "域甲"
+    通道: str = 维护冻挂写.通道_开冻
+
+
+@api.post("/开冻")
+def 开冻(body: 开冻体):
+    c = 连接()
+    try:
+        维护冻挂写.初始化(c)
+        return 维护冻挂写.开冻(c, body.域号, body.通道)
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+@api.post("/开冻半写拉起")
+def 半写(body: 开冻体):
+    c = 连接()
+    try:
+        维护冻挂写.初始化(c)
+        return 维护冻挂写.开冻半写拉起(c, body.域号, body.通道)
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+class 解冻体(BaseModel):
+    域号: str = "域甲"
+
+
+@api.post("/解冻")
+def 解冻(body: 解冻体):
+    c = 连接()
+    try:
+        维护冻挂写.初始化(c)
+        return 维护冻挂写.解冻(c, body.域号)
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+class 假解冻体(BaseModel):
+    票号: str
+
+
+@api.post("/假解冻")
+def 假解冻(body: 假解冻体):
+    c = 连接()
+    try:
+        维护冻挂写.初始化(c)
+        return 维护冻挂写.假解冻票(c, body.票号)
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+class 冻挂体(BaseModel):
+    桥号: str = ""
+    口名: str = ""
+    令牌号: str = ""
+
+
+@api.post("/冻窗挂缆")
+def 冻窗挂缆(body: 冻挂体):
+    c = 连接()
+    try:
+        维护冻挂写.初始化(c)
+        return 维护冻挂写.冻窗挂缆(c, body.桥号, body.口名, body.令牌号)
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+class 强挂体(BaseModel):
+    域号: str = ""
+    桥号: str = ""
+    口名: str = ""
+
+
+@api.post("/冻窗强挂")
+def 冻窗强挂(body: 强挂体):
+    c = 连接()
+    try:
+        维护冻挂写.初始化(c)
+        return 维护冻挂写.冻窗强挂(c, body.域号, body.桥号, body.口名)
+    except 桥纽栈.桥纽异常 as e:
+        raise HTTPException(400, str(e)) from e
+    finally:
+        c.close()
+
+
+@api.post("/解冻后再挂")
+def 解冻后再挂(body: 强挂体):
+    c = 连接()
+    try:
+        维护冻挂写.初始化(c)
+        return 维护冻挂写.解冻后再挂(c, body.域号, body.桥号, body.口名)
     except 桥纽栈.桥纽异常 as e:
         raise HTTPException(400, str(e)) from e
     finally:
